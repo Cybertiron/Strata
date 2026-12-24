@@ -2,6 +2,8 @@
 
 [![Buy Me A Coffee](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20coffee&emoji=%E2%98%95&slug=cybertiron&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://buymeacoffee.com/cybertiron)
 
+*Nobody has bought me a coffee yet. Be the first to change that!* ☕
+
 > **Unofficial fork of [Niko1221/Strata](https://github.com/Niko1221/Strata).** It adds one change to Strata's NemoChonk `nc` engine
 > (`engine/src/nemochonk`, the `strata-nemochonk` engine that loads GGUF directly). Everything else is upstream Strata, unchanged.
 > The original Strata README is in **[README.upstream.md](README.upstream.md)**.
