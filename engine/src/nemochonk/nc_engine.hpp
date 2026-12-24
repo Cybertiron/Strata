@@ -44,6 +44,10 @@ struct NcEngineOpts {
     bool mtp_sample = true;             // also draft for temperature > 0 (exact speculative sampling, step_mtp_sample)
     int lookup_min_match = 0;           // --lookup N: suffix-lookup min match (0 = off, 3 = recommended)
     int lookup_max_t = 5;               // --lookup-max-t N: max suffix-lookup draft tokens (1..5)
+    int ckpt_stride = 8192;             // --ckpt-stride N: extra prefix checkpoint every N prompt tokens during prefill (0 = off)
+    int ckpt_max = 0;                   // --ckpt-max N: max saved prefix checkpoints (host RAM, ~GDP state each); 0 = auto max(32, ctx/stride)
+    int kv_stash = 32768;               // --kv-stash N: protect checkpoints from a short unrelated request by stashing
+                                        // the <= N KV rows it overwrites to host RAM and restoring them after (0 = off)
     bool elastic = false;               // --elastic: CUDA VMM dynamic KV <-> experts borrowing
     int kv_init_tokens = 4096;          // --kv-init: initial mapped KV tokens when elastic=true
     NcKvType kv_type = NcKvType::BF16;  // --kv: DSA K/V cache format (bf16 | q8_0 | q4_0)
@@ -285,6 +289,10 @@ public:
 
     // Snapshot current KV+GDP state at cur_pos() into the prefix checkpoint ring (up to 4).
     bool save_prefix_checkpoint();
+    // Side-request KV stash (call stash_begin right after reuse_prefix, stash_end after the request): keeps the saved
+    // prefix checkpoints of a long conversation alive across a short unrelated request (title generation, aux calls).
+    bool stash_begin(int prompt_len, int max_new);
+    bool stash_end();
 
     // Reuse the longest matching KV+GDP prefix for `token_ids[0..prompt_len)` (always leaving >= 1
     // token to evaluate for logits). Restores GDP state from a checkpoint if needed, or resets to 0.
@@ -338,6 +346,7 @@ public:
     int cur_pos() const { return cur_pos_; }
     int max_ctx() const { return opts_.max_ctx; }
     int max_chunk() const { return opts_.max_chunk; }
+    int ckpt_stride() const { return opts_.ckpt_stride; }
 
 private:
     bool step_mtp_impl(int last_token, int depth, const NcSamplingParams* sp, std::mt19937_64* rng,
